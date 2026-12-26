@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Churn Predictor — Explainable AI</title>
+  <link rel="stylesheet" href="{% static 'predictor/style.css' %}">
+</head>
+<body>
+<div class="aurora"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div>
+      <h1>Customer Churn Predictor</h1>
+      <p class="sub">Explainable AI · powered by {{ meta.model }} + SHAP</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div><b>{{ meta.train_rows }}</b><span>records</span></div>
+    <div><b>{{ meta.churn_rate }}%</b><span>base churn</span></div>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- ---------------- FORM ---------------- -->
+  <section class="card form-card">
+    <h2>Customer attributes</h2>
+    <p class="hint">Adjust the fields and predict. Pre-filled with typical values. {{ meta.n_features }} features are used; {{ meta.excluded }} is excluded from the model.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="fields">
+        {% for f in fields %}
+        <label class="field">
+          <span class="lab">{{ f.name }}</span>
+          {% if f.type == "categorical" %}
+            <select name="{{ f.name }}">
+              {% for o in f.options %}
+                <option value="{{ o }}" {% if o == f.value %}selected{% endif %}>{{ o }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="number" step="any" name="{{ f.name }}" value="{{ f.value }}"
+                   min="{{ f.min }}" max="{{ f.max }}">
+          {% endif %}
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="predict-btn">Predict churn risk →</button>
+    </form>
+  </section>
+
+  <!-- ---------------- RESULT ---------------- -->
+  <section class="card result-card">
+    {% if result %}
+      <h2>Prediction</h2>
+      <div class="meter band-{{ result.band|lower }}">
+        <div class="gauge" style="--pct: {{ result.percent }}">
+          <div class="gauge-inner">
+            <span class="pct">{{ result.percent }}%</span>
+            <span class="lbl">churn risk</span>
+          </div>
+        </div>
+        <div class="verdict">
+          <span class="badge">{{ result.band }} risk</span>
+          <p>{% if result.flagged %}Flag for a retention offer{% else %}No offer flagged{% endif %}</p>
+          <p class="hint">Decision threshold {{ meta.threshold }} (profit-aware, chosen without test data).</p>
+        </div>
+      </div>
+
+      <h3>Why — top drivers for this customer</h3>
+      <p class="hint">Red bars push risk <b>up</b>, green bars pull it <b>down</b> (SHAP values).</p>
+      <ul class="drivers">
+        {% for d in result.drivers %}
+        <li>
+          <div class="drow">
+            <span class="dname">{{ d.feature }}: <em>{{ d.value }}</em></span>
+            <span class="dval {{ d.direction }}">{{ d.direction }}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar {{ d.direction }}" style="width: {{ d.width }}%"></div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="foot">Explanations are exact TreeSHAP contributions to the model's log-odds output, summed per original feature. They describe what the model relies on, not what causes churn: treat them as hypotheses to test, not as proven levers. Class-weighted scores are not calibrated probabilities.</p>
+    {% else %}
+      <div class="empty">
+        <div class="empty-ico">◎</div>
+        <h2>Awaiting input</h2>
+        <p>Fill in the customer profile and press <b>Predict</b> to see the churn risk and the reasons behind it.</p>
+      </div>
+    {% endif %}
+  </section>
+</main>
+
+<footer class="pagefoot">
+  Thesis demo · Customer Churn Prediction using Machine Learning and SHAP Analysis<br>
+  Inputs are scored in memory and not stored by the application. Enter test profiles only, not real customer data.
+</footer>
+</body>
+</html>
