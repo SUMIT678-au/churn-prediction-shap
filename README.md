@@ -1,7 +1,7 @@
 # Customer Churn Prediction using Machine Learning and SHAP Analysis
 
 Code for the MSc thesis *Customer Churn Prediction using Machine Learning and SHAP Analysis*
-(Sumit Kumar, York St John University, module LDS7007M).
+(Sumit kumar Xxx, York St John University, module LDS7007M).
 
 An explainable churn framework: Logistic Regression, Random Forest and XGBoost are trained with one
 leakage-free pipeline on two **independent** telecom datasets, explained with SHAP, compared across datasets,
